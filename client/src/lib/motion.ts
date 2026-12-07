@@ -2,6 +2,9 @@ import { useEffect, useRef, useState } from 'react';
 import Lenis from 'lenis';
 import { flushSync } from 'react-dom';
 
+/** View-transition promises reject when a transition is skipped (e.g. the viewport resizes); that is harmless. */
+const quiet = (t: unknown) => { const v = t as { ready?: Promise<unknown>; finished?: Promise<unknown>; updateCallbackDone?: Promise<unknown> } | undefined; v?.ready?.catch(() => {}); v?.finished?.catch(() => {}); v?.updateCallbackDone?.catch(() => {}); };
+
 export const prefersReduced = () => typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 /** Lenis smooth scrolling for long marketing pages (skipped for reduced motion). */
@@ -68,5 +71,5 @@ export function untilt(e: React.PointerEvent<HTMLElement>) { e.currentTarget.sty
 /** Run a DOM update inside a View Transition when the browser supports it. */
 export function withTransition(update: () => void) {
   const doc = document as Document & { startViewTransition?: (cb: () => void) => unknown };
-  if (doc.startViewTransition && !prefersReduced()) doc.startViewTransition(() => flushSync(update)); else update();
+  if (doc.startViewTransition && !prefersReduced()) quiet(doc.startViewTransition(() => flushSync(update))); else update();
 }

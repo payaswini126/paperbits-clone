@@ -39,11 +39,16 @@ function memoryStore(): Store {
   };
 }
 
+/** Raw SQLite handle (null when the in-memory fallback is used); wsync snapshots read it. */
+let sqliteDb: unknown = null;
+export function rawDb(): unknown { getStore(); return sqliteDb; }
+
 function sqliteStore(path: string): Store {
   const require = createRequire(import.meta.url);
   // eslint-disable-next-line @typescript-eslint/no-var-requires
   const { DatabaseSync } = require('node:sqlite') as typeof import('node:sqlite');
   const db = new DatabaseSync(path);
+  sqliteDb = db;
   db.exec(`
     CREATE TABLE IF NOT EXISTS designs (
       id TEXT PRIMARY KEY, workspace TEXT NOT NULL, slug TEXT UNIQUE, updated_at TEXT NOT NULL, doc TEXT NOT NULL);

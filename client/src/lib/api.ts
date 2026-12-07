@@ -1,4 +1,5 @@
 import type { Design, Submission, Template } from './types';
+import { syncFetch } from './wsync';
 
 const WS_KEY = 'paperbloc.ws';
 export function workspaceId() {
@@ -11,7 +12,7 @@ export function workspaceId() {
 }
 
 async function call<T>(path: string, init: RequestInit = {}): Promise<T> {
-  const res = await fetch(`/api${path}`, {
+  const res = await syncFetch(`/api${path}`, {
     ...init,
     headers: { 'Content-Type': 'application/json', 'x-workspace': workspaceId(), ...(init.headers ?? {}) },
   });
@@ -56,7 +57,7 @@ export const api = {
   submissions: (id: string) => call<Submission[]>(`/designs/${id}/submissions`),
   exportUrl: (id: string) => `/api/designs/${id}/export`,
   async exportHtml(id: string) {
-    const res = await fetch(`/api/designs/${id}/export`, { headers: { 'x-workspace': workspaceId() } });
+    const res = await syncFetch(`/api/designs/${id}/export`, { headers: { 'x-workspace': workspaceId() } });
     if (!res.ok) throw new Error('Export failed');
     return res.text();
   },

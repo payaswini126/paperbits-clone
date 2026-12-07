@@ -1,12 +1,24 @@
 import express, { type Request, type Response, type NextFunction } from 'express';
 import { randomUUID } from 'node:crypto';
-import { getStore, ensureSeeded } from './db.js';
+import { getStore, ensureSeeded, rawDb } from './db.js';
+import { createSync, type SyncDb } from './wsync.js';
 import { blankDesign, templates } from './seed.js';
 import { renderHtml } from './render.js';
 import { BLOCK_TYPES, FORM_BLOCKS, PALETTES, type Block, type Design, type Kind } from './types.js';
 
 const app = express();
 app.disable('x-powered-by');
+// Keeps each visitor's workspace consistent across serverless instances (see wsync.ts).
+const sync = createSync({
+  db: () => rawDb() as SyncDb,
+  wsOf: (req) => ws(req),
+  tables: [
+    { name: 'workspaces', where: 'id = ?' },
+    { name: 'designs', where: 'workspace = ?' },
+    { name: 'submissions', where: 'slug IN (SELECT slug FROM designs WHERE workspace = ?)' },
+  ],
+});
+app.use((req, res, next) => (rawDb() ? sync.middleware(req, res, next) : next()));
 app.use(express.json({ limit: '200kb' }));
 app.use(express.urlencoded({ extended: false, limit: '50kb' }));
 app.use((_req, res, next) => { res.setHeader('X-Content-Type-Options', 'nosniff'); next(); });
