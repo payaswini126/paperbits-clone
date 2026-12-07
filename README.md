@@ -53,7 +53,7 @@ No sign-up is needed. Each browser gets its own private workspace that starts wi
 - **Client:** React 18, TypeScript, Vite, React Router, Lenis, a hand-written Canvas 2D physics hero, the View Transitions API and plain CSS (no UI kit).
 - **Server:** Node 24, Express 4 and TypeScript. It uses **SQLite via Node's built-in `node:sqlite`**, so there is no native build step. The database lives at `/tmp/paperbloc.db` by default, and the server falls back to an in-memory store if SQLite is unavailable.
 - **Tests:** Vitest and Supertest (API flows, validation, workspace isolation and HTML escaping).
-- **Deploy:** Vercel Services (a Vite static client and an Express function behind `/api/*`).
+- **Deploy:** Vercel: a static Vite client and one Express Vercel Function (`api/index.ts`) behind `/api/*`.
 
 ```
 paperbits-clone/
@@ -63,7 +63,8 @@ paperbits-clone/
 │   ├── src/db.ts         node:sqlite store + per-workspace seeding
 │   ├── src/render.ts     HTML / email-table export
 │   └── tests/            vitest + supertest
-└── vercel.json           services: client (vite) + server (express)
+├── api/index.ts          Vercel Function entry (imports the Express app)
+└── vercel.json           build the client, serve client/dist, /api/* to api/index.ts
 ```
 
 ### API
@@ -96,8 +97,9 @@ Requires Node 22.13+ (Node 24 recommended) for `node:sqlite`. Copy `.env.example
 ## Deploy to Vercel
 
 1. Import `payaswini126/paperbits-clone` in Vercel and name the project **paperbits-clone**.
-2. Leave **Framework Preset** as detected. The root `vercel.json` uses **Services** (client = Vite, server = Express at `server/src/app.ts`), so no build settings are needed.
-3. **Environment variables:** none are required. `DB_PATH` is optional and defaults to `/tmp/paperbloc.db`.
+2. **Framework Preset:** Other (or whatever Vercel shows; `vercel.json` sets `"framework": null`). **Root Directory:** `./` (leave it empty; do not pick `client` or `server`). Leave the build, output and install overrides off.
+3. **Environment variables:** none are required.
+4. Deploy. `vercel.json` installs with `npm install`, builds only the client (`npm run build`) and serves `client/dist`. The Express app runs as one Vercel Function, `api/index.ts`, which imports `server/src/app.ts`. `/api/*` is rewritten to that function (Express still sees the `/api/...` path), and every other path falls back to `index.html`.
 
 > Note: Vercel functions have an ephemeral `/tmp`, and separate instances do not share it. The client keeps a local copy of each design and re-syncs it (the PUT is an upsert) if an instance does not know it, so the demo keeps working. A production version would use a hosted database such as Postgres or Turso.
 

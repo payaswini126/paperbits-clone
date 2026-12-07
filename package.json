@@ -2,6 +2,7 @@
   "name": "paperbits-clone",
   "version": "1.0.0",
   "private": true,
+  "type": "module",
   "description": "Paperbloc: an educational clone of Paperbits, an embeddable drag-and-drop builder for web pages, forms and email templates",
   "workspaces": [
     "server",
@@ -17,7 +18,7 @@
     "concurrently": "^9.1.0"
   },
   "engines": {
-    "node": ">=22.13"
+    "node": "24.x"
   },
   "license": "MIT",
   "allowScripts": {
